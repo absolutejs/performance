@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "changed",
+					"summary": "License: production use depends on good standing under any commercial agreement with the Licensor, and the license gains a termination clause with a 30-day cure period"
+				}
+			],
+			"date": "2026-12-09",
+			"version": "0.1.1-beta.4"
+		},
+		{
+			"changes": [
+				{
 					"detail": "databaseHealth listed primary keys and unique indexes among the indexes nothing uses, since no query had read them; they enforce a rule on every write and can never be dropped. They are left out now, and the rest are ordered largest first, which is where dropping one saves the most.",
 					"kind": "fixed",
 					"summary": "Unused indexes no longer include primary keys and unique constraints, and the largest come first",

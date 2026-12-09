@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/performance",
-  "version": "0.1.1-beta.3",
+  "version": "0.1.1-beta.4",
   "description": "Core Web Vitals, server route latency, static asset timing and Postgres health for AbsoluteJS applications — four measurements, one console, Drizzle-native.",
   "repository": {
     "type": "git",
@@ -14,7 +14,7 @@
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "type": "module",
-  "license": "BSL-1.1",
+  "license": "BUSL-1.1",
   "author": "Alex Kahn",
   "exports": {
     ".": {
