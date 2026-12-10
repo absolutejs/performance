@@ -5,6 +5,40 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"migration": {
+						"instruction": "Upgrade drizzle-orm (and drizzle-kit) to 1.0.0-rc.6 alongside this release.",
+						"manual": true
+					},
+					"summary": "drizzle-orm peer floor moves to 1.0.0-rc.6: the tables are now typed against rc.6",
+					"symbols": [
+						"perfIssues",
+						"resourcePerformance",
+						"routeLatencyWindows",
+						"webVitalDaily",
+						"webVitals",
+						"performanceDrizzleSchema"
+					]
+				},
+				{
+					"kind": "fixed",
+					"summary": "Exported tables are assignable to PgTable under drizzle-orm 1.0.0-rc.6 (their declarations now carry rc.6's table config, including isAlias); audit of the rc.5/rc.6 breaking changes found nothing else to change",
+					"symbols": [
+						"perfIssues",
+						"resourcePerformance",
+						"routeLatencyWindows",
+						"webVitalDaily",
+						"webVitals",
+						"performanceDrizzleSchema"
+					]
+				}
+			],
+			"date": "2026-12-10",
+			"version": "0.1.1-beta.5"
+		},
+		{
+			"changes": [
+				{
 					"kind": "changed",
 					"summary": "License: production use depends on good standing under any commercial agreement with the Licensor, and the license gains a termination clause with a 30-day cure period"
 				}
