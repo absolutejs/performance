@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/performance",
-  "version": "0.1.1-beta.5",
+  "version": "0.1.1-beta.6",
   "description": "Core Web Vitals, server route latency, static asset timing and Postgres health for AbsoluteJS applications — four measurements, one console, Drizzle-native.",
   "repository": {
     "type": "git",
@@ -32,7 +32,13 @@
       "types": "./dist/drizzle.d.ts",
       "import": "./dist/drizzle.js",
       "default": "./dist/drizzle.js"
-    }
+    },
+    "./manifest": {
+      "types": "./manifest.d.mts",
+      "import": "./manifest.mjs",
+      "default": "./manifest.mjs"
+    },
+    "./manifest.json": "./manifest.json"
   },
   "publishConfig": {
     "access": "public"
@@ -42,7 +48,10 @@
     "LICENSE",
     "README.md",
     "changelog.json",
-    "dist"
+    "dist",
+    "manifest.json",
+    "manifest.mjs",
+    "manifest.d.mts"
   ],
   "scripts": {
     "build": "rm -rf dist && bun build src/index.ts src/drizzle.ts --outdir dist --root ./src --sourcemap --target=bun --external drizzle-orm --external 'drizzle-orm/*' && bun build src/client.ts --outdir dist --root ./src --sourcemap --target=browser --format esm && tsc --project tsconfig.build.json",
@@ -74,5 +83,8 @@
     "drizzle-orm": "1.0.0-rc.6",
     "prettier": "3.9.6",
     "typescript": "5.9.3"
+  },
+  "absolutejs": {
+    "manifestContract": 2
   }
 }

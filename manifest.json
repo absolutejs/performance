@@ -1,0 +1,31 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/performance",
+    "category": "observability",
+    "tagline": "Measure Web Vitals, server latency and database health",
+    "description": "Core Web Vitals, server route latency, static asset timing and Postgres health for AbsoluteJS applications — four measurements, one console, Drizzle-native.",
+    "docsUrl": "https://github.com/absolutejs/performance"
+  },
+  "discovery": {
+    "intents": ["measure Web Vitals, server latency and database health"],
+    "keywords": ["observability", "performance"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/performance in application code. Additional entry points include ./client, ./drizzle."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "drizzle-orm",
+        "range": ">=1.0.0-rc.6 <2"
+      }
+    ]
+  }
+}
