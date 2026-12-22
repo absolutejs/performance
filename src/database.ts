@@ -5,6 +5,10 @@
  * these views are already being maintained, so this costs nothing at all until
  * somebody opens the page.
  */
+import {
+  recordPerformanceFailure,
+  recordPerformanceSuccess,
+} from "./healthLog";
 import { sql } from "drizzle-orm";
 import type { PgAsyncDatabase } from "drizzle-orm/pg-core";
 
@@ -70,11 +74,23 @@ export const rowsOf = <T>(result: unknown): T[] => {
  * and the `pg_stat_user_*` views can be restricted by role. One unavailable
  * view must not blank the whole page — the other three still answer.
  */
-const readRows = <T>(db: AnyPgDatabase, statement: ReturnType<typeof sql>) =>
+const readRows = <T>(
+  db: AnyPgDatabase,
+  view: string,
+  statement: ReturnType<typeof sql>,
+) =>
   db
     .execute(statement)
-    .then((result) => rowsOf<T>(result))
-    .catch(() => [] as T[]);
+    .then((result) => {
+      recordPerformanceSuccess("statistics", view);
+      return rowsOf<T>(result);
+    })
+    .catch((error: unknown) => {
+      // Still blank for this view only, but no longer silently: the
+      // `performance_statistics` check says which view and why.
+      recordPerformanceFailure("statistics", view, error);
+      return [] as T[];
+    });
 
 /**
  * Where server time goes.
@@ -88,6 +104,7 @@ export const databaseHealth = async (
 ): Promise<DatabaseHealth> => {
   const connections = await readRows<ConnectionState>(
     db,
+    "pg_stat_activity",
     sql`
       select coalesce(state, 'unknown') as state,
         count(*)::int as count,
@@ -101,6 +118,7 @@ export const databaseHealth = async (
 
   const slowQueries = await readRows<SlowQuery>(
     db,
+    "pg_stat_statements",
     sql`
       select queryid::text as queryid,
         calls::int as calls,
@@ -118,6 +136,7 @@ export const databaseHealth = async (
   // A big table read sequentially, over and over, is a missing index.
   const tableScans = await readRows<TableScan>(
     db,
+    "pg_stat_user_tables",
     sql`
       select relname,
         seq_scan::int as "seqScan",
@@ -134,6 +153,7 @@ export const databaseHealth = async (
   // An index nothing reads still costs a write on every insert.
   const unusedIndexes = await readRows<UnusedIndex>(
     db,
+    "pg_stat_user_indexes",
     sql`
       select stats.relname, stats.indexrelname, stats.idx_scan::int as scans
       from pg_stat_user_indexes as stats

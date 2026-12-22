@@ -6,6 +6,22 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "Performance collection no longer fails silently. A route-timing flush whose write fails keeps its counters (summed into the same windows) for the next flush instead of losing those minutes, and rejects; timings dropped because more distinct routes arrived than maxTrackedRoutes are counted. New @absolutejs/performance/health: performance_routes (writes, and dropped timings), performance_rollup (each pass of startPerformanceRollup by task, which used to swallow every error) and performance_statistics (each pg_stat view databaseHealth reads; warn only, since pg_stat_statements needs its extension). @absolutejs/health is an optional peer.",
+					"symbols": [
+						"createPerformanceHealthChecks",
+						"createRouteTimingCollector",
+						"startPerformanceRollup",
+						"databaseHealth"
+					]
+				}
+			],
+			"date": "2026-12-22",
+			"version": "0.1.1-beta.7"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Expose a contract 2 package manifest for discovery by developers, agent catalogs and Doctor."
 				}
 			],
