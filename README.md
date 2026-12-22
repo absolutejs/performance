@@ -173,3 +173,29 @@ cancel their previous scheduled timer. Resource query-string stripping and
 telemetry-path exclusions are preserved. `tests/client.test.ts` verifies burst
 draining, custom transport failure reporting, URL sanitization and exclusion.
 This is an unpublished local extension exercised by Hello World's playtest queue.
+
+## Health
+
+`@absolutejs/performance/health` has checks for `@absolutejs/health`. Nothing
+to wire: route-timing collectors record their flushes and the timings they had
+no room for, `startPerformanceRollup` records each pass, and the console's
+database reads record each statistics view.
+
+```ts
+import { createHealthChecker } from "@absolutejs/health";
+import { createPerformanceHealthChecks } from "@absolutejs/performance/health";
+
+const checker = createHealthChecker({
+  checks: createPerformanceHealthChecks(),
+});
+```
+
+| Check                    | Watches                                                                   | Fails                                                          |
+| ------------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `performance_routes`     | writing route timings; warns when timings were dropped for want of room   | 3 in a row, half of at least 5, or at once for a missing table |
+| `performance_rollup`     | each rollup pass, by task (`web vitals`, then each `alsoRun` by its name) | 3 in a row, half of at least 5, or at once for a missing table |
+| `performance_statistics` | each `pg_stat_*` view the console reads                                   | never: a missing extension or a restricted role only warns     |
+
+A flush whose write fails keeps its counters, summed into the same windows,
+and the next flush sends them. Messages name steps, views and outcome kinds
+only: never a route, query or value.

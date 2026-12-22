@@ -10,6 +10,11 @@
  * a row per request would put a database write in the path of every request —
  * making the thing being measured slower — and leave millions of rows to scan.
  */
+import {
+  recordDroppedTiming,
+  recordPerformanceFailure,
+  recordPerformanceSuccess,
+} from "./healthLog";
 import { sql } from "drizzle-orm";
 import { and, desc, eq, gte } from "drizzle-orm";
 import { rowsOf, type AnyPgDatabase } from "./database";
@@ -198,7 +203,10 @@ export const createRouteTimingCollector = (
     }
     // A caller inventing unique paths must not grow this map without bound;
     // dropping the overflow is better than leaking memory to measure it.
-    if (buckets.size >= maxTrackedRoutes) return;
+    if (buckets.size >= maxTrackedRoutes) {
+      recordDroppedTiming();
+      return;
+    }
     const histogram: number[] = Array.from({ length: BUCKET_COUNT }, () => 0);
     histogram[bucketIndex(input.durationMs)] = 1;
     buckets.set(key, {
@@ -213,12 +221,57 @@ export const createRouteTimingCollector = (
     });
   };
 
+  /* A write that failed puts its buckets back, summed into any the same
+   * window gathered since, so the next flush sends them instead of the
+   * minutes being lost. Bounded like recording: past the ceiling a window is
+   * dropped, and counted. */
+  const putBack = (pending: readonly Bucket[]) => {
+    for (const bucket of pending) {
+      const key = `${bucket.route}|${bucket.method}|${bucket.windowStart}`;
+      const current = buckets.get(key);
+      if (current === undefined) {
+        if (buckets.size >= maxTrackedRoutes) {
+          for (let index = 0; index < bucket.count; index += 1)
+            recordDroppedTiming();
+          continue;
+        }
+        buckets.set(key, bucket);
+        continue;
+      }
+      current.count += bucket.count;
+      current.errors += bucket.errors;
+      current.sumMs += bucket.sumMs;
+      current.maxMs = Math.max(current.maxMs, bucket.maxMs);
+      bucket.histogram.forEach((count, slot) => {
+        current.histogram[slot] = (current.histogram[slot] ?? 0) + count;
+      });
+    }
+  };
+
   /** Adds to whatever is already stored for the window, so two processes
-   *  flushing the same minute sum rather than overwrite each other. */
+   *  flushing the same minute sum rather than overwrite each other. A failed
+   *  write keeps its counters for the next flush, and rejects. */
   const flush = async (db: AnyPgDatabase, release?: string) => {
     if (buckets.size === 0) return { flushed: 0 };
     const pending = [...buckets.values()];
     buckets.clear();
+    try {
+      await writeBuckets(db, pending, release);
+    } catch (error) {
+      putBack(pending);
+      recordPerformanceFailure("flush", "routes", error);
+      throw error;
+    }
+    recordPerformanceSuccess("flush", "routes");
+
+    return { flushed: pending.length };
+  };
+
+  const writeBuckets = async (
+    db: AnyPgDatabase,
+    pending: readonly Bucket[],
+    release?: string,
+  ) => {
     await db
       .insert(routeLatencyWindows)
       .values(
@@ -253,8 +306,6 @@ export const createRouteTimingCollector = (
           routeLatencyWindows.window_start,
         ],
       });
-
-    return { flushed: pending.length };
   };
 
   /**

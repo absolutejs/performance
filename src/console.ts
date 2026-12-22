@@ -7,6 +7,10 @@
  * because it got fixed. The only stored half is the human decision, joined on,
  * so a known and accepted slow page stops shouting without disappearing.
  */
+import {
+  recordPerformanceFailure,
+  recordPerformanceSuccess,
+} from "./healthLog";
 import { count, eq, gte, sql } from "drizzle-orm";
 import { databaseHealth, type AnyPgDatabase } from "./database";
 import {
@@ -351,9 +355,18 @@ export const startPerformanceRollup = (
     intervalMs = ROLLUP_MS,
     warmupMs = ROLLUP_WARMUP_MS,
   } = options;
+  // Each pass is recorded for `performance_rollup`: a rollup that keeps
+  // failing is a console quietly going stale.
+  const attempt = (key: string, task: () => Promise<unknown>) =>
+    void task().then(
+      () => recordPerformanceSuccess("rollup", key),
+      (error: unknown) => recordPerformanceFailure("rollup", key, error),
+    );
   const run = () => {
-    void rollUpWebVitals(db).catch(() => undefined);
-    for (const task of alsoRun) void task().catch(() => undefined);
+    attempt("web vitals", () => rollUpWebVitals(db));
+    alsoRun.forEach((task, index) =>
+      attempt(task.name || `task ${index + 1}`, task),
+    );
   };
   const timer = setInterval(run, intervalMs);
   // Telemetry must never hold the process open.
